@@ -1,0 +1,9 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ua.home.cameras'
+    compileSdk 34
+    defaultConfig { applicationId 'ua.kts.hikwalltv'; ndk { abiFilters 'armeabi-v7a' }; minSdk 29; targetSdk 29 }
+}
+dependencies { implementation fileTree(dir: 'libs', include: ['*.jar']) }
+dependencies { implementation files('libs/libvlc-all-3.6.5.aar') }
+dependencies { implementation files('libs/jna-5.17.0.aar') }

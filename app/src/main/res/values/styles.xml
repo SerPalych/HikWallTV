@@ -1,0 +1,20 @@
+<resources>
+    <style name="CameraTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0F0F0F</item>
+        <item name="android:colorAccent">#F1F1F1</item>
+        <item name="android:colorControlHighlight">#44FFFFFF</item>
+        <item name="android:colorButtonNormal">#303030</item>
+        <item name="android:alertDialogTheme">@style/CameraDialogTheme</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="CameraDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/camera_dialog_background</item>
+        <item name="android:colorBackground">#212121</item>
+        <item name="android:colorButtonNormal">#303030</item>
+        <item name="android:textColorPrimary">#F1F1F1</item>
+        <item name="android:colorAccent">#F1F1F1</item>
+        <item name="android:colorBackgroundFloating">#212121</item>
+        <item name="android:colorControlHighlight">#44FFFFFF</item>
+    </style>
+</resources>

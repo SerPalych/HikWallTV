@@ -1,0 +1,19 @@
+.gradle/
+build/
+.idea/
+*.iml
+local.properties
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+*.apks
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Local SDK distributions used by app/build.gradle.
+/app/libs/*.jar
+/app/libs/*.aar
+/app/src/main/jniLibs/**/*.so
