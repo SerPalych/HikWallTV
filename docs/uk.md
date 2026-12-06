@@ -14,7 +14,7 @@
 <p align="center"><a href="../README.md">English</a> · <strong>Українська</strong> · <a href="ar.md">العربية الفصحى</a> · <a href="ar-EG.md">مصري</a> · <a href="bn.md">বাংলা</a> · <a href="de.md">Deutsch</a> · <a href="es.md">Español</a> · <a href="fr.md">Français</a> · <a href="hi.md">हिन्दी</a> · <a href="id.md">Bahasa Indonesia</a> · <a href="ja.md">日本語</a> · <a href="mr.md">मराठी</a> · <a href="pcm.md">Naijá Pidgin</a> · <a href="pl.md">Polski</a> · <a href="pt.md">Português</a> · <a href="ur.md">اردو</a> · <a href="zh.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/SerPalych/HikWallTV/releases"><img src="https://img.shields.io/badge/%D0%97%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B8%D1%82%D0%B8%20APK-236BC1?style=for-the-badge" alt="Завантажити APK"></a>
+  <a href="https://github.com/SerPalych/HikWallTV/releases/latest/download/HikWallTV.apk"><img src="https://img.shields.io/badge/%D0%97%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B8%D1%82%D0%B8%20APK-236BC1?style=for-the-badge" alt="Завантажити APK"></a>
   <a href="#setup"><img src="https://img.shields.io/badge/%D0%92%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%BD%D1%8F-465366?style=for-the-badge" alt="Встановлення"></a>
 </p>
 

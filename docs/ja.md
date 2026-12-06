@@ -14,7 +14,7 @@
 <p align="center"><a href="../README.md">English</a> · <a href="uk.md">Українська</a> · <a href="ar.md">العربية الفصحى</a> · <a href="ar-EG.md">مصري</a> · <a href="bn.md">বাংলা</a> · <a href="de.md">Deutsch</a> · <a href="es.md">Español</a> · <a href="fr.md">Français</a> · <a href="hi.md">हिन्दी</a> · <a href="id.md">Bahasa Indonesia</a> · <strong>日本語</strong> · <a href="mr.md">मराठी</a> · <a href="pcm.md">Naijá Pidgin</a> · <a href="pl.md">Polski</a> · <a href="pt.md">Português</a> · <a href="ur.md">اردو</a> · <a href="zh.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/SerPalych/HikWallTV/releases"><img src="https://img.shields.io/badge/APK%20%E3%82%92%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-236BC1?style=for-the-badge" alt="APK をダウンロード"></a>
+  <a href="https://github.com/SerPalych/HikWallTV/releases/latest/download/HikWallTV.apk"><img src="https://img.shields.io/badge/APK%20%E3%82%92%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-236BC1?style=for-the-badge" alt="APK をダウンロード"></a>
   <a href="#setup"><img src="https://img.shields.io/badge/%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB-465366?style=for-the-badge" alt="インストール"></a>
 </p>
 

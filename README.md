@@ -16,7 +16,7 @@
 <p align="center"><strong>English</strong> · <a href="docs/uk.md">Українська</a> · <a href="docs/ar.md">العربية الفصحى</a> · <a href="docs/ar-EG.md">مصري</a> · <a href="docs/bn.md">বাংলা</a> · <a href="docs/de.md">Deutsch</a> · <a href="docs/es.md">Español</a> · <a href="docs/fr.md">Français</a> · <a href="docs/hi.md">हिन्दी</a> · <a href="docs/id.md">Bahasa Indonesia</a> · <a href="docs/ja.md">日本語</a> · <a href="docs/mr.md">मराठी</a> · <a href="docs/pcm.md">Naijá Pidgin</a> · <a href="docs/pl.md">Polski</a> · <a href="docs/pt.md">Português</a> · <a href="docs/ur.md">اردو</a> · <a href="docs/zh.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/SerPalych/HikWallTV/releases"><img src="https://img.shields.io/badge/Download%20APK-236BC1?style=for-the-badge" alt="Download APK"></a>
+  <a href="https://github.com/SerPalych/HikWallTV/releases/latest/download/HikWallTV.apk"><img src="https://img.shields.io/badge/Download%20APK-236BC1?style=for-the-badge" alt="Download APK"></a>
   <a href="#setup"><img src="https://img.shields.io/badge/Setup%20guide-465366?style=for-the-badge" alt="Setup guide"></a>
 </p>
 
@@ -55,6 +55,8 @@ Place `HCNetSDK.jar` and `PlayerSDK_hcnetsdk.jar` (renamed to `PlayerSDK.jar`) f
 Put the corresponding native Hikvision, JavaCPP and FFmpeg libraries and their dependencies in `app/src/main/jniLibs/armeabi-v7a/`. See the [dependency names and checksums](dependencies.sha256). Third-party SDKs and libraries are subject to their vendors’ terms.
 
 Run `.\gradlew.bat assembleDebug` on Windows or `sh gradlew assembleDebug` on Linux or macOS. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `ua.kts.hikwalltv`.
+
+When publishing a stable release, attach the APK as `HikWallTV.apk` so the download buttons always point to the latest build.
 
 ## License
 

@@ -14,7 +14,7 @@
 <p align="center"><a href="../README.md">English</a> · <a href="uk.md">Українська</a> · <strong>العربية الفصحى</strong> · <a href="ar-EG.md">مصري</a> · <a href="bn.md">বাংলা</a> · <a href="de.md">Deutsch</a> · <a href="es.md">Español</a> · <a href="fr.md">Français</a> · <a href="hi.md">हिन्दी</a> · <a href="id.md">Bahasa Indonesia</a> · <a href="ja.md">日本語</a> · <a href="mr.md">मराठी</a> · <a href="pcm.md">Naijá Pidgin</a> · <a href="pl.md">Polski</a> · <a href="pt.md">Português</a> · <a href="ur.md">اردو</a> · <a href="zh.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/SerPalych/HikWallTV/releases"><img src="https://img.shields.io/badge/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20APK-236BC1?style=for-the-badge" alt="تنزيل APK"></a>
+  <a href="https://github.com/SerPalych/HikWallTV/releases/latest/download/HikWallTV.apk"><img src="https://img.shields.io/badge/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20APK-236BC1?style=for-the-badge" alt="تنزيل APK"></a>
   <a href="#setup"><img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%AA%D8%AB%D8%A8%D9%8A%D8%AA-465366?style=for-the-badge" alt="التثبيت"></a>
 </p>
 

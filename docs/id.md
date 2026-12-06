@@ -14,7 +14,7 @@
 <p align="center"><a href="../README.md">English</a> · <a href="uk.md">Українська</a> · <a href="ar.md">العربية الفصحى</a> · <a href="ar-EG.md">مصري</a> · <a href="bn.md">বাংলা</a> · <a href="de.md">Deutsch</a> · <a href="es.md">Español</a> · <a href="fr.md">Français</a> · <a href="hi.md">हिन्दी</a> · <strong>Bahasa Indonesia</strong> · <a href="ja.md">日本語</a> · <a href="mr.md">मराठी</a> · <a href="pcm.md">Naijá Pidgin</a> · <a href="pl.md">Polski</a> · <a href="pt.md">Português</a> · <a href="ur.md">اردو</a> · <a href="zh.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/SerPalych/HikWallTV/releases"><img src="https://img.shields.io/badge/Unduh%20APK-236BC1?style=for-the-badge" alt="Unduh APK"></a>
+  <a href="https://github.com/SerPalych/HikWallTV/releases/latest/download/HikWallTV.apk"><img src="https://img.shields.io/badge/Unduh%20APK-236BC1?style=for-the-badge" alt="Unduh APK"></a>
   <a href="#setup"><img src="https://img.shields.io/badge/Instalasi-465366?style=for-the-badge" alt="Instalasi"></a>
 </p>
 
