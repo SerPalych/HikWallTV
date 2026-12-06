@@ -32,14 +32,17 @@ final class Folders {
         if(folder.startsWith("rec/")){
             String existing=prefs.getString("alias/"+folder,null);
             if(existing!=null)return existing;
-            int sequence=prefs.getInt("recorderSequence",0)+1;
-            String alias="Реєстратор "+sequence;
-            prefs.edit().putInt("recorderSequence",sequence).putString("alias/"+folder,alias).apply();return alias;
+            int sequence = prefs.getInt("number/" + folder, 0);
+            if (sequence == 0) {
+                sequence = prefs.getInt("recorderSequence", 0) + 1;
+                prefs.edit().putInt("recorderSequence", sequence).putInt("number/" + folder, sequence).apply();
+            }
+            return AppLanguage.text(R.string.numbered_recorder) + sequence;
         }
-        return prefs.getString("name/"+folder,"Камери");
+        return prefs.getString("name/"+folder,AppLanguage.text(R.string.cameras));
     }
     String label(String camera) {
-        String label=prefs.getString("label/"+camera,"Камера "+number(camera));
+        String label=prefs.getString("label/"+camera,AppLanguage.text(R.string.numbered_camera)+number(camera));
         return label.replaceAll("(?:\\s*·\\s*)?\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?::[0-9]+)?\\b","").trim();
     }
     String importChannels(String host,List<Integer> numbers,List<String> labels) {
@@ -57,7 +60,7 @@ final class Folders {
         old.removeAll(ids);
         pruneChannels(edit,host,new HashSet<>(ids));
         edit.putString("members/"+recorder(host),new JSONArray(ids).toString()).apply();
-        return "Додано: "+added+" · Видалено: "+old.size()+" · Перейменовано: "+renamed;
+        return AppLanguage.text(R.string.added_count)+added+AppLanguage.text(R.string.removed_count)+old.size()+AppLanguage.text(R.string.renamed_count)+renamed;
     }
     private void pruneChannels(SharedPreferences.Editor edit,String host,Set<String> keep){
         String prefix=host+"#";
@@ -91,7 +94,7 @@ final class Folders {
         devices.edit().putStringSet("devices",hosts).apply();
         SharedPreferences.Editor edit=prefs.edit();
         pruneChannels(edit,endpoint,Collections.emptySet());
-        edit.remove("members/"+folder).remove("alias/"+folder).remove("direct/"+endpoint);
+        edit.remove("members/"+folder).remove("alias/"+folder).remove("number/"+folder).remove("direct/"+endpoint);
         if(folder.equals(prefs.getString("lastFolder",null)))edit.remove("lastFolder").remove("lastCamera");
         if(folder.equals(prefs.getString("selectionFolder",null)))edit.remove("selectionFolder").remove("hiddenCameras");
         edit.apply();

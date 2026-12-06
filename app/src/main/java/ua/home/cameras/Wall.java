@@ -19,7 +19,7 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class Wall extends Activity {
+public class Wall extends LocalizedActivity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final Map<String,Integer> logins=new HashMap<>();
@@ -167,6 +167,7 @@ public class Wall extends Activity {
         if(when!=null && archiveButtons.contains(focused))restoreControl=(String)focused.getTag();
         if(when==null)restoreControl=null;
         if(timeline!=null)archiveZoom=timeline.zoom;
+        if(archive==null && when!=null)expandedCamera=null;
         if(when==null){returnToLive=null;expandedCamera=null;transport=Transport.PLAYING;}
         if(when==null || archive==null || !archive.toLocalDate().equals(when.toLocalDate())){
             cameraDays.clear();dayLoadedAt.clear();
@@ -182,7 +183,11 @@ public class Wall extends Activity {
     }
     private void pageCamera(List<String> members,String current,int direction){
         int next=Math.floorMod(members.indexOf(current)+direction,members.size());
-        show(folder,members.get(next),null);
+        String camera=members.get(next);
+        if(expandedCamera!=null){
+            if(single!=null)single=camera;
+            setExpandedCamera(camera);
+        }else show(folder,camera,null);
     }
     private void library(){
         startActivity(new Intent(this,Devices.class).putExtra("menu",true));
@@ -197,6 +202,11 @@ public class Wall extends Activity {
     private void setExpandedCamera(String camera){
         String focus=camera!=null?camera:expandedCamera;
         expandedCamera=camera;
+        if(archive==null){
+            selected=focus;
+            render();
+            return;
+        }
         View target=tiles.get(camera);
         boolean full=target!=null;
         header.setVisibility(full?View.GONE:View.VISIBLE);
@@ -227,13 +237,13 @@ public class Wall extends Activity {
             long bytes=rx+tx;
             if(sampledBytes>=0 && bytes>=sampledBytes && now>sampledAt){
                 double kilobits=(bytes-sampledBytes)*8d/(now-sampledAt);
-                rateText=kilobits>=1000?String.format(new Locale("uk"),"%.2f Мбіт/с",kilobits/1000):
-                        String.format(new Locale("uk"),"%.0f кбіт/с",kilobits);
+                rateText=kilobits>=1000?String.format(AppLanguage.locale(),AppLanguage.text(R.string.bitrate_mbit),kilobits/1000):
+                        String.format(AppLanguage.locale(),AppLanguage.text(R.string.bitrate_kbit),kilobits);
             }
             sampledAt=now;sampledBytes=bytes;
         }
         bitrate.setText("↕ "+rateText);
-        bitrate.setContentDescription("Трафік застосунку · "+rateText);
+        bitrate.setContentDescription(AppLanguage.text(R.string.app_traffic)+rateText);
         String usage=tvStats.label;
         if(!usage.contentEquals(resourceUsage.getText()))resourceUsage.setText(usage);
     }
@@ -286,7 +296,7 @@ public class Wall extends Activity {
     private void updateSidebar(){
         sidebar.setVisibility(sidebarOpen?View.VISIBLE:View.GONE);
         sidebarButton.setText(sidebarOpen?"◀":"▶");
-        sidebarButton.setContentDescription(sidebarOpen?"Згорнути панель":"Розгорнути панель");
+        sidebarButton.setContentDescription(sidebarOpen?AppLanguage.text(R.string.collapse_sidebar):AppLanguage.text(R.string.expand_sidebar));
     }
     private void navigationGroup(LinearLayout rows,String id,List<String> shown){
         TextView row=action(rows,db.name(id),()->applySelection(id,db.members(id),id));
@@ -310,7 +320,7 @@ public class Wall extends Activity {
     private void styleCameraRow(CheckBox check,String cam){
         boolean offline=offlineCameras.contains(cam);
         int color=offline?SECONDARY:TEXT;
-        check.setText(db.label(cam)+(offline?" · офлайн":""));
+        check.setText(db.label(cam)+(offline?AppLanguage.text(R.string.offline):""));
         check.setTextColor(color);
         check.setButtonTintList(android.content.res.ColorStateList.valueOf(color));
     }
@@ -329,7 +339,7 @@ public class Wall extends Activity {
         }
         List<String> groups=db.list("custom");
         if(!groups.isEmpty()){
-            TextView label=text("Папки",13,TEXT);
+            TextView label=text(AppLanguage.text(R.string.folders),13,TEXT);
             label.setPadding(dp(8),dp(6),0,0);rows.addView(label);
             for(String id:groups){
                 navigationGroup(rows,id,shown);
@@ -353,11 +363,13 @@ public class Wall extends Activity {
         visible.removeAll(hiddenCameras);
         if(!visible.contains(single))single=archive!=null && !visible.isEmpty()?visible.get(0):null;
         if(index!=null && !Objects.equals(index.camera,single))index=null;
-        List<String> shown=(archive==null || returnToLive!=null) && single!=null?Collections.singletonList(single):visible;
+        if(!visible.contains(expandedCamera))expandedCamera=null;
+        String liveCamera=archive==null && expandedCamera!=null?expandedCamera:single;
+        List<String> shown=(archive==null || returnToLive!=null) && liveCamera!=null?Collections.singletonList(liveCamera):visible;
         if(archive!=null && transport!=Transport.STOPPED && !shown.isEmpty())
             group=new ArchiveGroup(archive.toLocalTime().toSecondOfDay(),keepArchiveStart);
         keepArchiveStart=false;
-        if(shown.size()<2 || !shown.contains(expandedCamera))expandedCamera=null;
+        if(!shown.contains(expandedCamera))expandedCamera=null;
         if(!shown.contains(selected))selected=shown.isEmpty()?null:shown.get(0);
         String focusCamera=selected;
         db.remember(folder,archive==null || returnToLive==LiveView.SINGLE?single:null);
@@ -366,7 +378,7 @@ public class Wall extends Activity {
         setContentView(root);
         LinearLayout top=box(false,Color.TRANSPARENT);top.setGravity(Gravity.CENTER_VERTICAL);root.addView(top,-1,dp(51));
         header=top;
-        action(top,"☰  Меню",this::library);
+        action(top,AppLanguage.text(R.string.menu_button),this::library);
         sidebarButton=action(top,"",()->{
             sidebarOpen=!sidebarOpen;
             db.prefs.edit().putBoolean("sidebarOpen",sidebarOpen).apply();
@@ -375,21 +387,21 @@ public class Wall extends Activity {
         });
         LinearLayout heading=box(true,Color.TRANSPARENT);heading.setPadding(dp(12),0,dp(5),0);heading.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
-        String mode=archive==null?"Наживо":"Архів";
+        String mode=archive==null?AppLanguage.text(R.string.live):AppLanguage.text(R.string.playback);
         TextView title=text(single==null?db.name(folder):db.label(single),18,TEXT);title.setTypeface(null,Typeface.BOLD);heading.addView(title);
-        heading.addView(text(single==null?mode+"   ·   Камер у групі: "+shown.size():mode+"   ·   "+db.name(folder),11,SECONDARY));
+        heading.addView(text(single==null?mode+AppLanguage.text(R.string.group_count)+shown.size():mode+"   ·   "+db.name(folder),11,SECONDARY));
         LinearLayout metrics=box(true,Color.TRANSPARENT);metrics.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         metrics.setPadding(0,0,dp(8),0);top.addView(metrics,dp(124),-1);
         bitrate=text("↕ "+rateText,14,TEXT);metrics.addView(bitrate);
         resourceUsage=text(tvStats.label,12,SECONDARY);metrics.addView(resourceUsage);
         bitrate.setGravity(Gravity.END);resourceUsage.setGravity(Gravity.END);
-        if(single!=null)action(top,"Усі камери",()->applySelection(folder,db.members(folder),folder));
+        if(single!=null)action(top,AppLanguage.text(R.string.all_cameras),()->applySelection(folder,db.members(folder),folder));
         if(selected!=null){
-            if(archive!=null)action(top,"Камери",this::chooseArchiveCameras);
-            action(top,"Звук",this::soundMenu);
-            if(archive==null)action(top,"Потік",this::streamMenu);
+            if(archive!=null)action(top,AppLanguage.text(R.string.cameras),this::chooseArchiveCameras);
+            action(top,AppLanguage.text(R.string.sound),this::soundMenu);
+            if(archive==null)action(top,AppLanguage.text(R.string.stream),this::streamMenu);
         }
-        if(!members.isEmpty())action(top,archive==null?"Архів":"Наживо",()->{
+        if(!members.isEmpty())action(top,archive==null?AppLanguage.text(R.string.playback):AppLanguage.text(R.string.live),()->{
             if(archive==null){
                 if(single!=null)selectMembers(members,Collections.singleton(single));
                 openDate(LocalDate.now());
@@ -403,7 +415,7 @@ public class Wall extends Activity {
         videoGrid=grid;
         if(shown.isEmpty()){
             grid.setGravity(Gravity.CENTER);
-            grid.addView(text(members.isEmpty()?"Додайте камери через меню":"Виберіть камери на лівій панелі",18,TEXT));
+            grid.addView(text(members.isEmpty()?AppLanguage.text(R.string.add_from_menu):AppLanguage.text(R.string.select_sidebar),18,TEXT));
             return;
         }
         int columns=(int)Math.ceil(Math.sqrt(shown.size()));
@@ -423,7 +435,8 @@ public class Wall extends Activity {
                         selectArchiveSource(cam);title.setText(db.label(cam));
                     }
                 }});
-                tile.setOnClickListener(v->{if(archive!=null && shown.size()>1)setExpandedCamera(expandedCamera==null?cam:null);
+                tile.setOnClickListener(v->{if(expandedCamera!=null)setExpandedCamera(null);
+                    else if(archive!=null && shown.size()>1)setExpandedCamera(expandedCamera==null?cam:null);
                     else if(archive!=null){if(timeline!=null)timeline.requestFocus();}
                     else if(single==null)show(folder,cam,null);else if(members.size()>1)show(folder,null,null);else streamMenu();});
                 tile.setOnLongClickListener(v->{cameraMenu(cam);return true;});
@@ -435,7 +448,7 @@ public class Wall extends Activity {
                         }
                     };
                     public boolean onKey(View v,int key,KeyEvent event){
-                        if(archive==null && single!=null && visible.size()>1 &&
+                        if(archive==null && (single!=null || expandedCamera!=null) && visible.size()>1 &&
                                 (key==KeyEvent.KEYCODE_DPAD_LEFT || key==KeyEvent.KEYCODE_DPAD_RIGHT)){
                             if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)
                                 pageCamera(visible,cam,key==KeyEvent.KEYCODE_DPAD_LEFT?-1:1);
@@ -464,18 +477,19 @@ public class Wall extends Activity {
                 overlay.setBackgroundColor(0xcf0f0f0f);overlay.setVisibility(View.GONE);picture.addView(overlay,-1,-1);
                 LinearLayout caption=box(false,PANEL);caption.setPadding(dp(5),0,dp(5),0);tile.addView(caption,-1,dp(24));
                 TextView name=text(db.label(cam),13,TEXT);name.setTypeface(null,Typeface.BOLD);caption.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-                TextView state=text("З’єднання…",10,SECONDARY);caption.addView(state,-2,-1);
+                TextView state=text(AppLanguage.text(R.string.connecting),10,SECONDARY);caption.addView(state,-2,-1);
                 int type=db.stream(cam,shown.size()==1);
                 CameraFeed.Status captionStatus=message->{
-                    String label=message.startsWith("Наживо")?"●  "+message:message;
+                    boolean liveStatus=message.equals(AppLanguage.text(R.string.live_main)) || message.equals(AppLanguage.text(R.string.live_sub));
+                    String label=liveStatus?"●  "+message:message;
                     if(label.contentEquals(state.getText()))return;
                     state.setText(label);
-                    state.setTextColor(message.startsWith("Наживо")?TEXT:SECONDARY);
-                    boolean problem=!message.startsWith("Наживо")&&!message.startsWith("Архів");
+                    state.setTextColor(liveStatus?TEXT:SECONDARY);
+                    boolean problem=!liveStatus&&!message.startsWith(AppLanguage.text(R.string.archive_prefix));
                     overlay.setVisibility(problem?View.VISIBLE:View.GONE);if(problem)overlay.setText(message);
                 };
                 ArchiveDay cached=cameraDays.get(cam);
-                if(archive!=null && transport==Transport.STOPPED){captionStatus.show("Перегляд зупинено");continue;}
+                if(archive!=null && transport==Transport.STOPPED){captionStatus.show(AppLanguage.text(R.string.playback_stopped));continue;}
                 long age=SystemClock.elapsedRealtime()-dayLoadedAt.getOrDefault(cam,0L);
                 boolean useCache=cached!=null && (!cached.date.equals(LocalDate.now())||age<60000);
                 if(group!=null){
@@ -488,15 +502,19 @@ public class Wall extends Activity {
                 feeds.add(feed);feed.setVolume(cam.equals(selected)&&!muted?volume:0);
                 io.execute(()->{
                     if(feed.closed)return;
-                    try{int id=login(Folders.host(cam));if(id<0){feed.error("Потрібен вхід");return;}
+                    try{int id=login(Folders.host(cam));if(id<0){feed.error(AppLanguage.text(R.string.login_required));return;}
                         feed.start(id,engine);}
-                    catch(Exception|LinkageError e){feed.error("Реєстратор недоступний");}
+                    catch(Exception|LinkageError e){feed.error(AppLanguage.text(R.string.recorder_unavailable));}
                 });
             }
         }
         View target=tiles.get(focusCamera);
         if(target!=null && !target.requestFocus() && target.isInTouchMode())target.requestFocusFromTouch();
         if(archive!=null){archiveBar(root);if(expandedCamera!=null)setExpandedCamera(expandedCamera);}
+        else if(expandedCamera!=null){
+            header.setVisibility(View.GONE);
+            sidebar.setVisibility(View.GONE);
+        }
         if(group!=null)ui.post(syncGroup);
     }
     private void addGroupChannel(String cam,int type,VLCVideoLayout video,CameraFeed.Status status,ArchiveDay cached){
@@ -540,9 +558,9 @@ public class Wall extends Activity {
             String cam=members.get(i);names[i]=db.label(cam);
             checked[i]=tiles.containsKey(cam);
         }
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Камери в архіві")
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.archive_cameras))
                 .setMultiChoiceItems(names,checked,(d,i,on)->checked[i]=on)
-                .setPositiveButton("Перегляд",null).setNegativeButton("Скасувати",null).create();
+                .setPositiveButton(AppLanguage.text(R.string.view),null).setNegativeButton(AppLanguage.text(R.string.cancel),null).create();
         dialog.show();
         dialog.getButton(-1).setOnClickListener(v->{
             ArrayList<String> chosen=new ArrayList<>();
@@ -567,9 +585,10 @@ public class Wall extends Activity {
     private void cameraMenu(String cam){
         selected=cam;audioSelection();
         if(archive!=null && !cam.equals(single))selectArchiveSource(cam);
-        String toggle=muted?"Увімкнути звук":"Вимкнути звук";
-        String[] items=archive==null?new String[]{"Звук",toggle,"Потік","Архів","Видалити камеру"}:
-                new String[]{"Звук",toggle,"Камери в архіві","Видалити камеру"};
+        String toggle=muted?AppLanguage.text(R.string.unmute):AppLanguage.text(R.string.mute);
+        String full=AppLanguage.text(expandedCamera==null?R.string.full_screen:R.string.exit_full_screen);
+        String[] items=archive==null?new String[]{full,AppLanguage.text(R.string.sound),toggle,AppLanguage.text(R.string.stream),AppLanguage.text(R.string.playback),AppLanguage.text(R.string.remove_camera)}:
+                new String[]{full,AppLanguage.text(R.string.sound),toggle,AppLanguage.text(R.string.archive_cameras),AppLanguage.text(R.string.remove_camera)};
         new AlertDialog.Builder(this).setTitle(cameraDescription(cam)).setItems(items,(d,i)->{
             if(i==items.length-1){
                 Devices.confirmRemoval(this,db,Folders.host(cam),cam,()->{
@@ -578,9 +597,10 @@ public class Wall extends Activity {
                 });
                 return;
             }
-            if(i==0){soundMenu();return;}
-            if(i==1){muted=!muted;db.prefs.edit().putBoolean("muted",muted).apply();audioSelection();return;}
-            if(i==3){
+            if(i==0){setExpandedCamera(expandedCamera==null?cam:null);return;}
+            if(i==1){soundMenu();return;}
+            if(i==2){muted=!muted;db.prefs.edit().putBoolean("muted",muted).apply();audioSelection();return;}
+            if(i==4){
                 returnToLive=single==null?LiveView.GRID:LiveView.SINGLE;
                 openDate(LocalDate.now(),cam);return;
             }
@@ -592,9 +612,9 @@ public class Wall extends Activity {
         TextView level=text("",15,TEXT);options.addView(level);
         SeekBar slider=new SeekBar(this);slider.setMax(100);slider.setKeyProgressIncrement(5);slider.setProgress(volume);
         options.addView(slider,-1,dp(38));
-        CheckBox silent=new CheckBox(this);silent.setText("Вимкнути звук");silent.setChecked(muted);options.addView(silent);
+        CheckBox silent=new CheckBox(this);silent.setText(AppLanguage.text(R.string.mute));silent.setChecked(muted);options.addView(silent);
         Runnable update=()->{
-            level.setText("Гучність   "+volume+" %");audioSelection();
+            level.setText(AppLanguage.text(R.string.volume)+volume+" %");audioSelection();
             db.prefs.edit().putInt("volume",volume).putBoolean("muted",muted).apply();
         };
         silent.setOnCheckedChangeListener((b,on)->{muted=on;update.run();});
@@ -602,18 +622,18 @@ public class Wall extends Activity {
             public void onProgressChanged(SeekBar b,int v,boolean byUser){if(byUser){volume=v;silent.setChecked(false);update.run();}}
             public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}
         });
-        level.setText("Гучність   "+volume+" %");new AlertDialog.Builder(this).setTitle("Звук · "+db.label(selected))
-                .setView(options).setPositiveButton("Готово",null).show();
+        level.setText(AppLanguage.text(R.string.volume)+volume+" %");new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.audio_prefix)+db.label(selected))
+                .setView(options).setPositiveButton(AppLanguage.text(R.string.done),null).show();
         slider.requestFocus();
     }
     private void streamMenu(){
         if(selected==null)return;
         String cam=selected;
-        String[] options={"Автоматично","Основний","Додатковий"};
+        String[] options={AppLanguage.text(R.string.automatic),AppLanguage.text(R.string.main_stream),AppLanguage.text(R.string.substream)};
         int choice=db.prefs.getInt("stream/"+cam,-1)+1;
         new AlertDialog.Builder(this).setTitle(cameraDescription(cam)).setSingleChoiceItems(options,choice,(dialog,i)->{
             dialog.dismiss();db.streamChoice(cam,i-1);render();
-        }).setNegativeButton("Закрити",null).show();
+        }).setNegativeButton(AppLanguage.text(R.string.close),null).show();
     }
     private void checkOnline(){
         int version=statusVersion;
@@ -744,17 +764,17 @@ public class Wall extends Activity {
         archivePanel=bar;
         LinearLayout controls=box(false,PANEL);controls.setGravity(Gravity.CENTER_VERTICAL);bar.addView(controls,-1,dp(38));
         LocalDate day=archive.toLocalDate();
-        archiveButton(controls,"play","▶",()->setTransport(Transport.PLAYING)).setContentDescription("Відтворити");
-        archiveButton(controls,"pause","Ⅱ",()->setTransport(Transport.PAUSED)).setContentDescription("Пауза");
-        archiveButton(controls,"stop","■",()->setTransport(Transport.STOPPED)).setContentDescription("Зупинити");
-        archiveButton(controls,"back5","−5 с",()->skipArchive(-5)).setContentDescription("Назад на 5 секунд");
-        archiveButton(controls,"forward5","+5 с",()->skipArchive(5)).setContentDescription("Вперед на 5 секунд");
+        archiveButton(controls,"play","▶",()->setTransport(Transport.PLAYING)).setContentDescription(AppLanguage.text(R.string.play));
+        archiveButton(controls,"pause","Ⅱ",()->setTransport(Transport.PAUSED)).setContentDescription(AppLanguage.text(R.string.pause));
+        archiveButton(controls,"stop","■",()->setTransport(Transport.STOPPED)).setContentDescription(AppLanguage.text(R.string.stop));
+        archiveButton(controls,"back5",AppLanguage.text(R.string.back_five_short),()->skipArchive(-5)).setContentDescription(AppLanguage.text(R.string.back_five));
+        archiveButton(controls,"forward5",AppLanguage.text(R.string.forward_five_short),()->skipArchive(5)).setContentDescription(AppLanguage.text(R.string.forward_five));
         updateTransportButtons();
-        archiveButton(controls,"prev","‹ День",()->openDate(day.minusDays(1)));
-        String date=day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        archiveButton(controls,"prev",AppLanguage.text(R.string.previous_day),()->openDate(day.minusDays(1)));
+        String date=day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(AppLanguage.locale()));
         dateButton=archiveButton(controls,"date",date,()->calendar(day));
-        archiveButton(controls,"today","Сьогодні",()->openDate(LocalDate.now()));
-        TextView next=archiveButton(controls,"next","День ›",()->openDate(day.plusDays(1)));
+        archiveButton(controls,"today",AppLanguage.text(R.string.today),()->openDate(LocalDate.now()));
+        TextView next=archiveButton(controls,"next",AppLanguage.text(R.string.next_day),()->openDate(day.plusDays(1)));
         next.setEnabled(day.isBefore(LocalDate.now()));next.setFocusable(next.isEnabled());next.setAlpha(next.isEnabled()?1f:0.4f);
         TextView position=text("",15,TEXT);position.setGravity(Gravity.CENTER);controls.addView(position,new LinearLayout.LayoutParams(0,-1,1));
         archiveButton(controls,"out","−",()->timeline.zoomBy(-1));archiveButton(controls,"in","+",()->timeline.zoomBy(1));
@@ -762,20 +782,20 @@ public class Wall extends Activity {
             public void describe(String text){position.setText(text);}
             public void seek(int second){
                 if(tiles.size()<2 && index!=null && index.filesComplete && !index.records.get(second)){
-                    if(index.records.isEmpty()){Toast.makeText(Wall.this,"За цей день немає записів",Toast.LENGTH_SHORT).show();return;}
+                    if(index.records.isEmpty()){Toast.makeText(Wall.this,AppLanguage.text(R.string.empty_day),Toast.LENGTH_SHORT).show();return;}
                     second=index.nearest(second);
-                    Toast.makeText(Wall.this,"Найближчий запис · "+ArchiveTimeline.clock(second),Toast.LENGTH_SHORT).show();
+                    Toast.makeText(Wall.this,AppLanguage.text(R.string.nearest_recording)+ArchiveTimeline.clock(second),Toast.LENGTH_SHORT).show();
                 }
                 show(folder,single,day.atStartOfDay().plusSeconds(second));
             }
         });
         bar.addView(timeline,-1,dp(49));
         LinearLayout bottom=box(false,PANEL);bar.addView(bottom,-1,dp(21));
-        bottom.addView(text("■ Запис    ",11,ArchiveTimeline.RECORD));bottom.addView(text("■ Рух    ",11,ArchiveTimeline.MOTION));
-        bottom.addView(text("■ Немає запису    ",11,SECONDARY));legend=text("",11,SECONDARY);
+        bottom.addView(text(AppLanguage.text(R.string.legend_recording),11,ArchiveTimeline.RECORD));bottom.addView(text(AppLanguage.text(R.string.legend_motion),11,ArchiveTimeline.MOTION));
+        bottom.addView(text(AppLanguage.text(R.string.legend_empty),11,SECONDARY));legend=text("",11,SECONDARY);
         bottom.addView(legend,new LinearLayout.LayoutParams(0,-1,1));
         archiveSource=text("",11,SECONDARY);bottom.addView(archiveSource);
-        bottom.addView(text("     ↑ керування     ← → час     OK відтворити",11,SECONDARY));
+        bottom.addView(text(AppLanguage.text(R.string.timeline_keys),11,SECONDARY));
         List<View> cards=new ArrayList<>(tiles.values());int columns=(int)Math.ceil(Math.sqrt(cards.size()));
         for(int i=0;i<cards.size();i++)if(i+columns>=cards.size())cards.get(i).setNextFocusDownId(dateButton.getId());
         View target=timeline;
@@ -789,12 +809,12 @@ public class Wall extends Activity {
     }
     private void bindIndex(){
         timeline.day=index;timeline.update();
-        if(archiveSource!=null)archiveSource.setText("Шкала · "+db.label(single));
-        if(index==null)legend.setText("Пошук записів і подій…");
-        else if(!index.filesComplete)legend.setText("Список записів неповний");
-        else if(index.records.isEmpty())legend.setText("За цей день немає записів");
-        else if(!index.eventsComplete)legend.setText(index.motion.isEmpty()?"Дані про рух недоступні":"Рух за типом запису");
-        else if(index.motion.isEmpty())legend.setText("Подій руху не знайдено");
+        if(archiveSource!=null)archiveSource.setText(AppLanguage.text(R.string.timeline)+db.label(single));
+        if(index==null)legend.setText(AppLanguage.text(R.string.searching_recordings));
+        else if(!index.filesComplete)legend.setText(AppLanguage.text(R.string.incomplete_recordings));
+        else if(index.records.isEmpty())legend.setText(AppLanguage.text(R.string.empty_day));
+        else if(!index.eventsComplete)legend.setText(index.motion.isEmpty()?AppLanguage.text(R.string.motion_unavailable):AppLanguage.text(R.string.recording_type_motion));
+        else if(index.motion.isEmpty())legend.setText(AppLanguage.text(R.string.no_motion));
         else legend.setText("");
     }
     private void loadIndex(){
@@ -804,7 +824,7 @@ public class Wall extends Activity {
             try{
                 Integer id=logins.get(Folders.host(result.camera));
                 if(id!=null)result.load(id,ipOnlyStart.getOrDefault(Folders.host(result.camera),0),()->version==searchVersion);
-            }catch(RuntimeException|LinkageError e){android.util.Log.w("ArchiveDay","Пошук недоступний",e);}
+            }catch(RuntimeException|LinkageError e){android.util.Log.w("ArchiveDay",AppLanguage.text(R.string.search_unavailable),e);}
             ui.post(()->{
                 if(version!=searchVersion || !active || timeline==null)return;
                 index=result;searching=false;indexedAt=SystemClock.elapsedRealtime();
@@ -828,7 +848,7 @@ public class Wall extends Activity {
             final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             DayCell(){super(Wall.this);ink.setColor(ArchiveTimeline.MOTION);setTextSize(15);setTextColor(TEXT);setGravity(Gravity.CENTER);}
             void mark(LocalDate date,boolean has){
-                marked=has;setContentDescription(date+(has?" · є запис":" · немає запису"));invalidate();
+                marked=has;setContentDescription(date+(has?AppLanguage.text(R.string.date_has_recording):AppLanguage.text(R.string.date_no_recording)));invalidate();
             }
             @Override protected void onDraw(android.graphics.Canvas canvas){
                 super.onDraw(canvas);if(marked)canvas.drawCircle(getWidth()-dp(7),dp(7),dp(3),ink);
@@ -841,12 +861,13 @@ public class Wall extends Activity {
                 Map<LocalDate,DayCell> pending=new LinkedHashMap<>();
                 content.removeAllViews();LinearLayout head=box(false,PANEL);content.addView(head);
                 action(head,"‹",()->{month=month.minusMonths(1);draw();});
-                TextView title=text(month.atDay(1).format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy",new Locale("uk"))),17,TEXT);
+                TextView title=text(month.atDay(1).format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy",AppLanguage.locale())),17,TEXT);
                 title.setGravity(Gravity.CENTER);head.addView(title,new LinearLayout.LayoutParams(0,dp(38),1));
                 TextView forward=action(head,"›",()->{month=month.plusMonths(1);draw();});
                 forward.setEnabled(month.isBefore(YearMonth.now()));forward.setFocusable(forward.isEnabled());
                 LinearLayout week=box(false,PANEL);content.addView(week);
-                for(String d:new String[]{"Пн","Вт","Ср","Чт","Пт","Сб","Нд"}){
+                for(java.time.DayOfWeek weekday : java.time.DayOfWeek.values()){
+                    String d=weekday.getDisplayName(java.time.format.TextStyle.SHORT,AppLanguage.locale());
                     TextView name=text(d,12,SECONDARY);name.setGravity(Gravity.CENTER);week.addView(name,dp(42),dp(23));
                 }
                 int offset=month.atDay(1).getDayOfWeek().getValue()-1;
@@ -863,11 +884,11 @@ public class Wall extends Activity {
                     if(candidate.equals(selectedDay))day.requestFocus();
                 }
                 LinearLayout quick=box(false,PANEL);content.addView(quick);
-                action(quick,"Сьогодні",()->{dialog.dismiss();openDate(LocalDate.now());});
-                action(quick,"Учора",()->{dialog.dismiss();openDate(LocalDate.now().minusDays(1));});
-                TextView hint=text("●   Є запис",12,ArchiveTimeline.MOTION);hint.setGravity(Gravity.CENTER);content.addView(hint,-1,dp(24));
+                action(quick,AppLanguage.text(R.string.today),()->{dialog.dismiss();openDate(LocalDate.now());});
+                action(quick,AppLanguage.text(R.string.yesterday),()->{dialog.dismiss();openDate(LocalDate.now().minusDays(1));});
+                TextView hint=text(AppLanguage.text(R.string.has_recording),12,ArchiveTimeline.MOTION);hint.setGravity(Gravity.CENTER);content.addView(hint,-1,dp(24));
                 if(!pending.isEmpty()){
-                    hint.setText("●   Є запис     ·     Перевіряю дати…");
+                    hint.setText(AppLanguage.text(R.string.checking_dates));
                     io.execute(()->{
                         Integer id=logins.get(Folders.host(camera));boolean incomplete=false;
                         List<LocalDate> dates=new ArrayList<>(pending.keySet());Collections.reverse(dates);
@@ -877,7 +898,7 @@ public class Wall extends Activity {
                             if(has==null){incomplete=true;continue;}
                             ui.post(()->{if(calendarVersion==version){known.put(date,has);pending.get(date).mark(date,has);}});
                         }
-                        String end=incomplete?"●   Є запис     ·     Деякі дати не перевірено":"●   Є запис";
+                        String end=incomplete?AppLanguage.text(R.string.dates_unchecked):AppLanguage.text(R.string.has_recording);
                         ui.post(()->{if(calendarVersion==version)hint.setText(end);});
                     });
                 }

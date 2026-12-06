@@ -78,7 +78,7 @@ final class ArchiveRenderer {
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
         catch(Exception|LinkageError e){
-            if(!feed.closed){android.util.Log.e("ArchiveRenderer","channel="+feed.channel,e);feed.error("Не вдалося декодувати запис");}
+            if(!feed.closed){android.util.Log.e("ArchiveRenderer","channel="+feed.channel,e);feed.error(AppLanguage.text(R.string.recording_decode_error));}
         }finally{ended=true;if(bitmap!=null)bitmap.recycle();}
     }
 }

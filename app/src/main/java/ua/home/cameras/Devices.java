@@ -15,13 +15,17 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 
-public class Devices extends Activity {
+public class Devices extends LocalizedActivity {
     private LinearLayout list;
     private LinearLayout column;
     private Set<String> devices;
     private Folders folders;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!AppLanguage.chosen(this)) {
+            chooseLanguage(true);
+            return;
+        }
         folders=new Folders(this);
         devices = savedDevices();
         if(!getIntent().getBooleanExtra("menu",false)){
@@ -73,9 +77,9 @@ public class Devices extends Activity {
         java.util.List<String> selected=folders.members(key);
         for(String cam:selected)if(!available.contains(cam))available.add(cam);
         if(available.isEmpty()){
-            Toast.makeText(this,"Спочатку підключіть реєстратор для імпорту камер",Toast.LENGTH_LONG).show();return;
+            Toast.makeText(this,AppLanguage.text(R.string.connect_first),Toast.LENGTH_LONG).show();return;
         }
-        EditText name=new EditText(this);name.setSingleLine();name.setHint("Назва папки");
+        EditText name=new EditText(this);name.setSingleLine();name.setHint(AppLanguage.text(R.string.folder_name));
         if(id!=null)name.setText(folders.name(id));
         String[] labels=new String[available.size()]; boolean[] checks=new boolean[labels.length];
         for(int i=0;i<labels.length;i++){
@@ -88,15 +92,15 @@ public class Devices extends Activity {
         choices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_list_item_multiple_choice,labels));
         for(int i=0;i<checks.length;i++)choices.setItemChecked(i,checks[i]);
         form.addView(choices,-1,getResources().getDisplayMetrics().heightPixels/2);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Папка перегляду").setView(form)
-                .setPositiveButton("Зберегти",null).setNegativeButton("Скасувати",null).create();
-        if(id!=null)dialog.setButton(AlertDialog.BUTTON_NEUTRAL,"Видалити папку",(android.content.DialogInterface.OnClickListener)null);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.view_folder)).setView(form)
+                .setPositiveButton(AppLanguage.text(R.string.save),null).setNegativeButton(AppLanguage.text(R.string.cancel),null).create();
+        if(id!=null)dialog.setButton(AlertDialog.BUTTON_NEUTRAL,AppLanguage.text(R.string.delete_folder),(android.content.DialogInterface.OnClickListener)null);
         dialog.show();
         if(id!=null){
             Button remove=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
             // Folder removal only drops this view. Recorders and cameras stay available.
-            remove.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Видалити папку «"+folders.name(id)+"»?")
-                    .setNegativeButton("Скасувати",null).setPositiveButton("Видалити",(d,w)->{
+            remove.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(getString(R.string.confirm_delete_folder,folders.name(id)))
+                    .setNegativeButton(AppLanguage.text(R.string.cancel),null).setPositiveButton(AppLanguage.text(R.string.delete),(d,w)->{
                         java.util.List<String> groups=folders.list("custom");groups.remove(id);
                         folders.prefs.edit().putString("custom",new org.json.JSONArray(groups).toString())
                                 .remove("members/"+id).remove("name/"+id).apply();dialog.dismiss();render();
@@ -104,17 +108,34 @@ public class Devices extends Activity {
         }
         dialog.getButton(-1).setOnClickListener(v->{
             String title=name.getText().toString().trim();
-            if(title.isEmpty()){name.setError("Введіть назву");return;}
+            if(title.isEmpty()){name.setError(AppLanguage.text(R.string.enter_name));return;}
             java.util.List<String> chosen=new java.util.ArrayList<>();
             for(int i=0;i<checks.length;i++)if(choices.isItemChecked(i))chosen.add(available.get(i));
-            if(chosen.isEmpty()){Toast.makeText(this,"Оберіть камери",Toast.LENGTH_SHORT).show();return;}
+            if(chosen.isEmpty()){Toast.makeText(this,AppLanguage.text(R.string.select_cameras),Toast.LENGTH_SHORT).show();return;}
             folders.saveFolder(key,title,chosen);dialog.dismiss();render();openWall(key,null);
         });
+    }
+    private void chooseLanguage(boolean firstLaunch) {
+        String[] labels = AppLanguage.NAMES.clone();
+        java.util.Locale tv = AppLanguage.tvLocale(this);
+        labels[0] = getString(R.string.follow_tv) + " · " + tv.getDisplayName(tv);
+        int index = Math.max(0, java.util.Arrays.asList(AppLanguage.TAGS).indexOf(AppLanguage.selection(this)));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.language)
+                .setSingleChoiceItems(labels, index, (d, which) -> {
+                    AppLanguage.select(this, AppLanguage.TAGS[which]);
+                    d.dismiss();
+                    recreate();
+                }).create();
+        if (firstLaunch) dialog.setOnCancelListener(d -> finish());
+        dialog.show();
+        dialog.getListView().requestFocus();
+        dialog.getListView().setSelection(index);
     }
     private void render() {
         list.removeAllViews();
         TextView title = new TextView(this);
-        title.setText("Меню");
+        title.setText(AppLanguage.text(R.string.menu));
         title.setTextSize(28);
         title.setTextColor(TEXT);
         LinearLayout header=new LinearLayout(this);
@@ -122,7 +143,7 @@ public class Devices extends Activity {
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         ImageView logo=new ImageView(this);
         logo.setImageResource(R.drawable.kts_logo);
-        logo.setContentDescription("КТС");
+        logo.setContentDescription(AppLanguage.text(R.string.brand));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         float density=getResources().getDisplayMetrics().density;
         int inset=Math.round(5*density);
@@ -132,27 +153,32 @@ public class Devices extends Activity {
         header.addView(logo,Math.round(86*density),Math.round(44*density));
         list.addView(header);
         LinearLayout columns=new LinearLayout(this);list.addView(columns);
-        column=section(columns,"Групи камер");
+        column=section(columns,AppLanguage.text(R.string.camera_groups));
         for(String id:folders.list("custom")){
             Button row=action(folders.name(id)+"   ·   "+folders.members(id).size(),()->openWall(id,null));
             row.setOnLongClickListener(v->{editFolder(id);return true;});
         }
-        action("Створити папку",()->editFolder(null));
-        if(!folders.list("custom").isEmpty())action("Редагувати папку",()->{
+        action(AppLanguage.text(R.string.create_folder),()->editFolder(null));
+        if(!folders.list("custom").isEmpty())action(AppLanguage.text(R.string.edit_folder),()->{
             java.util.List<String> groups=folders.list("custom");
             String[] names=new String[groups.size()];
             for(int i=0;i<names.length;i++)names[i]=folders.name(groups.get(i));
-            new AlertDialog.Builder(this).setTitle("Редагувати папку").setItems(names,(d,i)->editFolder(groups.get(i))).show();
+            new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.edit_folder)).setItems(names,(d,i)->editFolder(groups.get(i))).show();
         });
-        column=section(columns,"Пристрої");
-        Button inspect=action("Пошук пристроїв",()->{});
+        TextView settings = new TextView(this);
+        settings.setText(R.string.settings);
+        settings.setTextColor(SECONDARY);
+        column.addView(settings);
+        action(getString(R.string.language), () -> chooseLanguage(false));
+        column=section(columns,AppLanguage.text(R.string.devices));
+        Button inspect=action(AppLanguage.text(R.string.discover_devices),()->{});
         inspect.setOnClickListener(v->discover(inspect));
-        action("Додати реєстратор вручну",this::manualRecorder);
-        if(!devices.isEmpty())action("Керування пристроями",()->{
+        action(AppLanguage.text(R.string.add_manually),this::manualRecorder);
+        if(!devices.isEmpty())action(AppLanguage.text(R.string.manage_devices),()->{
             String[] hosts=devices.toArray(new String[0]), names=new String[hosts.length];
             for(int i=0;i<hosts.length;i++)names[i]=folders.name(Folders.recorder(hosts[i]));
-            new AlertDialog.Builder(this).setTitle("Керування пристроями")
-                .setItems(names,(d,i)->manage(hosts[i])).setNegativeButton("Закрити",null).show();
+            new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.manage_devices))
+                .setItems(names,(d,i)->manage(hosts[i])).setNegativeButton(AppLanguage.text(R.string.close),null).show();
         });
         for (String host : devices) {
             Button row=action(folders.name(Folders.recorder(host)),()->{
@@ -172,9 +198,9 @@ public class Devices extends Activity {
     }
     private void manage(String host){
         boolean direct=folders.prefs.getBoolean("direct/"+host,false);
-        String remove=direct?"Видалити камеру":"Видалити реєстратор";
-        String[] actions=direct?new String[]{"Дані входу",remove}:
-            new String[]{"Оновити канали","Видалити камеру зі списку","Перейменувати реєстратор","Дані входу",remove};
+        String remove=direct?AppLanguage.text(R.string.remove_camera):AppLanguage.text(R.string.remove_recorder);
+        String[] actions=direct?new String[]{AppLanguage.text(R.string.credentials),remove}:
+            new String[]{AppLanguage.text(R.string.refresh_channels),AppLanguage.text(R.string.remove_camera_list),AppLanguage.text(R.string.rename_recorder),AppLanguage.text(R.string.credentials),remove};
         new AlertDialog.Builder(this).setTitle(folders.name(Folders.recorder(host))).setItems(actions,(dialog,i)->{
             if(i==actions.length-1){confirmRemoval(this,folders,host,null,this::reloadMenu);return;}
             if(i==actions.length-2){recorder(host,false);return;}
@@ -183,11 +209,11 @@ public class Devices extends Activity {
                 startActivity(new android.content.Intent(this,Viewer.class).putExtra("host",host)
                     .putExtra("automatic",true).putExtra("refresh",true));
             }else chooseCameraToRemove(host);
-        }).setNegativeButton("Закрити",null).show();
+        }).setNegativeButton(AppLanguage.text(R.string.close),null).show();
     }
     private void chooseCameraToRemove(String host){
         List<String> cams=folders.members(Folders.recorder(host));
-        if(cams.isEmpty()){Toast.makeText(this,"Список камер порожній",Toast.LENGTH_SHORT).show();return;}
+        if(cams.isEmpty()){Toast.makeText(this,AppLanguage.text(R.string.no_cameras),Toast.LENGTH_SHORT).show();return;}
         AlertDialog.Builder builder=new AlertDialog.Builder(this);
         class CameraRows extends ArrayAdapter<String>{
             Map<Integer,Boolean> status;
@@ -198,17 +224,17 @@ public class Devices extends Activity {
                 int number=Folders.number(cam);
                 boolean absent=status!=null && !status.containsKey(number);
                 boolean offline=status!=null && Boolean.FALSE.equals(status.get(number));
-                String suffix=absent?" · відсутня на реєстраторі":offline?" · офлайн":
-                    status!=null && status.get(number)==null?" · стан невідомий":"";
+                String suffix=absent?AppLanguage.text(R.string.missing_channel):offline?AppLanguage.text(R.string.offline):
+                    status!=null && status.get(number)==null?AppLanguage.text(R.string.unknown_status):"";
                 row.setText(folders.label(cam)+suffix);
                 row.setTextColor(offline || absent?SECONDARY:TEXT);
                 return row;
             }
         }
         CameraRows rows=new CameraRows();
-        AlertDialog dialog=builder.setTitle("Виберіть камеру · перевірка стану…")
+        AlertDialog dialog=builder.setTitle(AppLanguage.text(R.string.select_checking))
             .setAdapter(rows,(d,i)->confirmRemoval(this,folders,host,cams.get(i),this::reloadMenu))
-            .setNegativeButton("Скасувати",null).show();
+            .setNegativeButton(AppLanguage.text(R.string.cancel),null).show();
         new Thread(()->{
             HCNetSDK sdk=HCNetSDK.getInstance();
             int login=-1;
@@ -230,21 +256,21 @@ public class Devices extends Activity {
             runOnUiThread(()->{
                 if(isFinishing() || isDestroyed() || !dialog.isShowing())return;
                 rows.status=snapshot;rows.notifyDataSetChanged();
-                dialog.setTitle(snapshot==null?"Виберіть камеру · стан недоступний":"Виберіть камеру");
+                dialog.setTitle(snapshot==null?AppLanguage.text(R.string.select_unavailable):AppLanguage.text(R.string.select_camera));
             });
         },"HikWall TV-channel-status").start();
     }
     private void renameRecorder(String host){
         String id=Folders.recorder(host);
         EditText name=new EditText(this);
-        name.setSingleLine(true);name.setHint("Назва реєстратора");
+        name.setSingleLine(true);name.setHint(AppLanguage.text(R.string.recorder_name));
         name.setText(folders.name(id));name.setSelectAllOnFocus(true);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Перейменувати реєстратор").setView(name)
-            .setNegativeButton("Скасувати",null).setPositiveButton("Зберегти",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.rename_recorder)).setView(name)
+            .setNegativeButton(AppLanguage.text(R.string.cancel),null).setPositiveButton(AppLanguage.text(R.string.save),null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=name.getText().toString().trim();
-            if(value.isEmpty()){name.setError("Введіть назву реєстратора");name.requestFocus();return;}
+            if(value.isEmpty()){name.setError(AppLanguage.text(R.string.enter_recorder_name));name.requestFocus();return;}
             folders.prefs.edit().putString("alias/"+id,value).apply();
             dialog.dismiss();reloadMenu();
         });
@@ -257,10 +283,10 @@ public class Devices extends Activity {
     static void confirmRemoval(Activity screen,Folders folders,String host,String camera,Runnable done){
         boolean direct=folders.prefs.getBoolean("direct/"+host,false);
         String name=camera==null?folders.name(Folders.recorder(host)):folders.label(camera);
-        String message=camera==null && !direct?"Канали цього реєстратора буде прибрано з усіх папок HikWall TV.":"Камеру буде прибрано з усіх папок HikWall TV.";
-        if(camera!=null && !direct)message+=" Наступне оновлення поверне канал, якщо він є на реєстраторі.";
-        AlertDialog dialog=new AlertDialog.Builder(screen).setTitle("Видалити «"+name+"» з HikWall TV?")
-            .setMessage(message).setNegativeButton("Скасувати",null).setPositiveButton("Видалити",(d,w)->{
+        String message=camera==null && !direct?AppLanguage.text(R.string.recorder_removal):AppLanguage.text(R.string.camera_removal);
+        if(camera!=null && !direct)message+=AppLanguage.text(R.string.refresh_restore);
+        AlertDialog dialog=new AlertDialog.Builder(screen).setTitle(screen.getString(R.string.confirm_remove,name))
+            .setMessage(message).setNegativeButton(AppLanguage.text(R.string.cancel),null).setPositiveButton(AppLanguage.text(R.string.delete),(d,w)->{
                 if(camera==null)folders.removeDevice(host);else folders.removeCamera(camera);
                 done.run();
             }).show();
@@ -282,22 +308,22 @@ public class Devices extends Activity {
         EditText address=new EditText(this);
         address.setSingleLine(true);
         address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        address.setHint("IPv4-адреса або доменне ім’я");
+        address.setHint(AppLanguage.text(R.string.address));
         form.addView(address);
-        TextView portLabel=new TextView(this);portLabel.setText("Порт SDK реєстратора");form.addView(portLabel);
+        TextView portLabel=new TextView(this);portLabel.setText(AppLanguage.text(R.string.sdk_port));form.addView(portLabel);
         EditText port=new EditText(this);
         port.setSingleLine(true);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         port.setText("8000");port.setSelectAllOnFocus(true);form.addView(port);
         port.setId(android.view.View.generateViewId());portLabel.setLabelFor(port.getId());
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Додати реєстратор вручну").setView(form)
-            .setNegativeButton("Скасувати",null).setPositiveButton("Далі",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.add_manually)).setView(form)
+            .setNegativeButton(AppLanguage.text(R.string.cancel),null).setPositiveButton(AppLanguage.text(R.string.next),null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String name;int number;
             try{name=RecorderEndpoint.host(address.getText().toString());}
-            catch(IllegalArgumentException invalid){address.requestFocus();address.setError("Введіть IPv4-адресу або доменне ім’я");return;}
+            catch(IllegalArgumentException invalid){address.requestFocus();address.setError(AppLanguage.text(R.string.enter_address));return;}
             try{number=RecorderEndpoint.port(port.getText().toString());}
-            catch(IllegalArgumentException invalid){port.requestFocus();port.setError("Введіть порт від 1 до 65535");return;}
+            catch(IllegalArgumentException invalid){port.requestFocus();port.setError(AppLanguage.text(R.string.enter_port));return;}
             dialog.dismiss();
             recorder(name+":"+number,false);
         });
@@ -305,7 +331,7 @@ public class Devices extends Activity {
     }
     private void discover(Button search) {
         search.setEnabled(false);
-        search.setText("Пошук…");
+        search.setText(AppLanguage.text(R.string.searching));
         Set<String> knownRecorders=new HashSet<>(devices);
         knownRecorders.removeIf(host->folders.prefs.getBoolean("direct/"+host,false));
         new Thread(() -> {
@@ -339,8 +365,8 @@ public class Devices extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 render();
                 if(found.isEmpty()){
-                    AlertDialog.Builder notice=new AlertDialog.Builder(this).setTitle("Пристроїв SADP не знайдено")
-                        .setMessage(message==null?"Перевірте підключення до мережі та повторіть пошук.":message).setNegativeButton("Закрити",null);
+                    AlertDialog.Builder notice=new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.no_devices))
+                        .setMessage(message==null?AppLanguage.text(R.string.check_network):message).setNegativeButton(AppLanguage.text(R.string.close),null);
                     notice.show();return;
                 }
                 java.util.List<SadpDevice> result=new java.util.ArrayList<>(found.values());
@@ -350,17 +376,17 @@ public class Devices extends Activity {
                     SadpDevice item=result.get(i);
                     long same=result.stream().filter(d->item.model.equals(d.model)).count();
                     labels[i]=item.summary()+(same>1&&!item.shortId.isEmpty()?"   ·   № "+item.shortId:"")
-                        +(devices.contains(item.endpoint)?"   ·   Додано":"");
+                        +(devices.contains(item.endpoint)?AppLanguage.text(R.string.already_added):"");
                 }
-                new AlertDialog.Builder(this).setTitle("Знайдені пристрої · "+result.size())
-                    .setItems(labels,(d,i)->choose(result.get(i))).setNegativeButton("Закрити",null).show();
+                new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.discovered)+result.size())
+                    .setItems(labels,(d,i)->choose(result.get(i))).setNegativeButton(AppLanguage.text(R.string.close),null).show();
             });
         }).start();
     }
     private void choose(SadpDevice d){
         if(!d.camera && !d.recorder){
-            new AlertDialog.Builder(this).setTitle("Тип пристрою").setItems(new String[]{"Камера","Реєстратор"},
-                (dialog,i)->connectFound(d,i==0)).setNegativeButton("Скасувати",null).show();return;
+            new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.device_type)).setItems(new String[]{AppLanguage.text(R.string.camera),AppLanguage.text(R.string.recorder)},
+                (dialog,i)->connectFound(d,i==0)).setNegativeButton(AppLanguage.text(R.string.cancel),null).show();return;
         }
         connectFound(d,d.camera);
     }

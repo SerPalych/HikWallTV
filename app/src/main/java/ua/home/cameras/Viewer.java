@@ -5,7 +5,7 @@ import android.widget.*;
 import com.hikvision.netsdk.*;
 import java.util.concurrent.*;
 
-public class Viewer extends Activity {
+public class Viewer extends LocalizedActivity {
     private static final class ConnectionFailure extends Exception {
         ConnectionFailure(String message) { super(message); }
     }
@@ -31,15 +31,15 @@ public class Viewer extends Activity {
         boolean direct=getIntent().getBooleanExtra("camera",false);
         boolean refresh=getIntent().getBooleanExtra("refresh",false);
         String model=getIntent().getStringExtra("model");
-        String deviceName=model==null||model.isEmpty()?(direct?"IP-камера":"Реєстратор"):model;
+        String deviceName=model==null||model.isEmpty()?(direct?AppLanguage.text(R.string.ip_camera):AppLanguage.text(R.string.recorder)):model;
         boolean adding=!catalog.prefs.contains("members/"+Folders.recorder(endpoint));
         boolean credentialsOnly=!adding && getIntent().getBooleanExtra("credentialsOnly",false);
-        status.setText((direct?"Підключення камери":"Підключення реєстратора")+" · "+deviceName+(!direct&&adding?"\n"+endpoint:""));
-        EditText user = field("Користувач пристрою"), pass = field("Пароль");
+        status.setText((direct?AppLanguage.text(R.string.connect_camera):AppLanguage.text(R.string.connect_recorder))+" · "+deviceName+(!direct&&adding?"\n"+endpoint:""));
+        EditText user = field(AppLanguage.text(R.string.username)), pass = field(AppLanguage.text(R.string.password));
         pass.setInputType(129);
         pass.setSaveEnabled(false);
         CheckBox remember = new CheckBox(this);
-        remember.setText("Запам’ятати пароль на цьому ТВ");
+        remember.setText(AppLanguage.text(R.string.remember_password));
         panel.addView(remember);
         remember.setChecked(true);
         android.content.SharedPreferences prefs = getSharedPreferences("recorders", MODE_PRIVATE);
@@ -50,39 +50,39 @@ public class Viewer extends Activity {
                 pass.setText(pair.getString(1));
                 remember.setChecked(prefs.contains(endpoint));
             }
-        } catch (Exception e) { note("Введіть пароль повторно"); }
+        } catch (Exception e) { note(AppLanguage.text(R.string.reenter_password)); }
         remember.setOnCheckedChangeListener((b, on) -> {
             if (!on) prefs.edit().remove(endpoint).apply();
         });
 
         Button enter = new Button(this);
-        enter.setText(refresh?"Оновити канали":"Підключити");
+        enter.setText(refresh?AppLanguage.text(R.string.refresh_channels):AppLanguage.text(R.string.connect));
         panel.addView(enter);
         enter.setOnClickListener(v -> {
             String u=user.getText().toString(), p=pass.getText().toString();
             boolean save=remember.isChecked();
             enter.setEnabled(false);
             worker.execute(() -> {
-                String stage="запуск SDK";
+                String stage=AppLanguage.text(R.string.sdk_start);
                 try {
-                    if (!sdk.NET_DVR_Init()) throw new ConnectionFailure("Не вдалося запустити SDK · "+sdk.NET_DVR_GetLastError());
+                    if (!sdk.NET_DVR_Init()) throw new ConnectionFailure(AppLanguage.text(R.string.sdk_start_error)+sdk.NET_DVR_GetLastError());
                     NET_DVR_DEVICEINFO_V30 info=new NET_DVR_DEVICEINFO_V30();
-                    stage="вхід на пристрій";
+                    stage=AppLanguage.text(R.string.signing_in);
                     login=RecorderEndpoint.login(sdk,endpoint,u,p,info);
                     if(login<0){
                         int code=sdk.NET_DVR_GetLastError();
                         android.util.Log.w("HikWallLogin","Login failed, SDK code "+code);
                         throw new ConnectionFailure(loginError(code));
                     }
-                    stage="збереження даних входу";
+                    stage=AppLanguage.text(R.string.saving_credentials);
                     String data=new org.json.JSONArray().put(u).put(p).toString();
                     String encrypted=save?Secrets.encrypt(data):null;
-                    stage="імпорт каналів";
+                    stage=AppLanguage.text(R.string.importing_channels);
                     numbers.clear();labels.clear();
                     if(!credentialsOnly && direct){
                         int channel=info.byStartChan&255;
                         if(channel==0)channel=info.byStartDChan&255;
-                        if(channel==0)throw new ConnectionFailure("Пристрій не повідомив номер каналу камери.");
+                        if(channel==0)throw new ConnectionFailure(AppLanguage.text(R.string.no_channel_number));
                         addChannel(catalog,endpoint,channel,deviceName,true);
                     }else if(!credentialsOnly){
                         for(RecorderChannel channel:RecorderChannel.read(sdk,login,info,catalog.members(Folders.recorder(endpoint))))
@@ -99,13 +99,13 @@ public class Viewer extends Activity {
                         if(!credentialsOnly){
                             changes=catalog.importChannels(endpoint,numbers,labels);
                             android.content.SharedPreferences.Editor metadata=catalog.prefs.edit().putBoolean("direct/"+endpoint,direct);
-                            if(direct)metadata.putString("alias/"+Folders.recorder(endpoint),"Камера · "+labels.get(0));
+                            if(direct)metadata.putString("alias/"+Folders.recorder(endpoint),AppLanguage.text(R.string.camera_prefix)+labels.get(0));
                             metadata.apply();
                         }
                         hosts.add(endpoint);library.edit().putStringSet("devices",hosts).apply();
                         if(refresh){
-                            new AlertDialog.Builder(this).setTitle("Канали оновлено").setMessage(changes)
-                                .setPositiveButton("Готово",null).setOnDismissListener(d->finish()).show();
+                            new AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.channels_updated)).setMessage(changes)
+                                .setPositiveButton(AppLanguage.text(R.string.done),null).setOnDismissListener(d->finish()).show();
                             return;
                         }
                         String id=Folders.recorder(endpoint);
@@ -116,11 +116,11 @@ public class Viewer extends Activity {
                     });
                 } catch(Exception | LinkageError ex) {
                     if(login>=0) {sdk.NET_DVR_Logout_V30(login);login=-1;}
-                    if(ex instanceof java.net.UnknownHostException)note("Не вдалося знайти IPv4-адресу реєстратора. Перевірте доменне ім’я та мережу.");
-                    else if(ex instanceof java.io.IOException)note("Не вдалося прочитати повний список каналів. Спробуйте ще раз.");
+                    if(ex instanceof java.net.UnknownHostException)note(AppLanguage.text(R.string.address_error));
+                    else if(ex instanceof java.io.IOException)note(AppLanguage.text(R.string.incomplete_channels));
                     else if(ex instanceof ConnectionFailure)note(ex.getMessage());
-                    else if(ex instanceof IllegalArgumentException && stage.equals("вхід на пристрій"))note("Перевірте довжину логіна й пароля та адресу пристрою.");
-                    else note("Не вдалося завершити "+stage+" ("+ex.getClass().getSimpleName()+").");
+                    else if(ex instanceof IllegalArgumentException && stage.equals(AppLanguage.text(R.string.signing_in)))note(AppLanguage.text(R.string.invalid_login_fields));
+                    else note(AppLanguage.text(R.string.stage_error)+stage+" ("+ex.getClass().getSimpleName()+").");
                     runOnUiThread(()->enter.setEnabled(true));
                 }
             });
@@ -130,11 +130,11 @@ public class Viewer extends Activity {
 
     private String loginError(int code) {
         switch(code){
-            case 1: case 152: return "Перевірте логін і пароль пристрою (SDK "+code+").";
-            case 153: return "Обліковий запис тимчасово заблоковано (SDK 153).";
-            case 155: return "Реєстратор вимагає новішої версії протоколу входу (SDK 155).";
-            case 7: case 8: case 9: case 10: return "Перевірте адресу, порт SDK та мережеве з’єднання (SDK "+code+").";
-            default: return "Не вдалося увійти на пристрій (SDK "+code+").";
+            case 1: case 152: return AppLanguage.text(R.string.check_login)+code+").";
+            case 153: return AppLanguage.text(R.string.account_locked);
+            case 155: return AppLanguage.text(R.string.login_protocol);
+            case 7: case 8: case 9: case 10: return AppLanguage.text(R.string.check_connection)+code+").";
+            default: return AppLanguage.text(R.string.login_failed)+code+").";
         }
     }
 

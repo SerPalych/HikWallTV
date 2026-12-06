@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'ua.home.cameras'
     compileSdk 34
-    defaultConfig { applicationId 'ua.kts.hikwalltv'; ndk { abiFilters 'armeabi-v7a' }; minSdk 29; targetSdk 29 }
+    defaultConfig { applicationId 'ua.kts.hikwalltv'; versionCode 3; versionName '2026.12.06'; ndk { abiFilters 'armeabi-v7a' }; minSdk 29; targetSdk 29 }
 }
 dependencies { implementation fileTree(dir: 'libs', include: ['*.jar']) }
 dependencies { implementation files('libs/libvlc-all-3.6.5.aar') }

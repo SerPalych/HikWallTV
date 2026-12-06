@@ -87,7 +87,7 @@ final class CameraFeed {
                     }
                 };
                 if(!sdk.NET_DVR_SetPlayDataCallBack(handle,archive)||!sdk.NET_DVR_PlayBackControl_V40(handle,1,null,0,null))
-                    error("Помилка архіву "+sdk.NET_DVR_GetLastError());
+                    error(AppLanguage.text(R.string.archive_error)+sdk.NET_DVR_GetLastError());
             }
         } else {
             NET_DVR_COMPRESSIONCFG_V30 cfg=new NET_DVR_COMPRESSIONCFG_V30();
@@ -131,7 +131,7 @@ final class CameraFeed {
                 else sdk.NET_DVR_MakeKeyFrameSub(login,channel);
             }
         }
-        if(handle<0)error("Потік недоступний · "+sdk.NET_DVR_GetLastError());
+        if(handle<0)error(AppLanguage.text(R.string.stream_unavailable)+sdk.NET_DVR_GetLastError());
     }
     void error(String message){ui.post(()->{if(!closed){failure=message;refresh();}});}
     void decodedFormat(String codec){
@@ -184,7 +184,7 @@ final class CameraFeed {
             }
             writer=new Thread(()->writeStream(archiveAudio),"camera-feed");
             writer.start();
-        } catch(Exception|LinkageError e){writerDone=true;error("Помилка декодера");}
+        } catch(Exception|LinkageError e){writerDone=true;error(AppLanguage.text(R.string.decoder_error));}
     }
     private void enqueue(byte[] block){
         try{
@@ -206,10 +206,10 @@ final class CameraFeed {
                     if(archiveAudio!=null)archiveAudio.finish(sink);
                     break;
                 }
-                if(position==200){error("З’єднання з архівом перервано");break;}
+                if(position==200){error(AppLanguage.text(R.string.archive_disconnected));break;}
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
-        catch(IOException e){if(!closed)error("Не вдалося передати потік програвачу");}
+        catch(IOException e){if(!closed)error(AppLanguage.text(R.string.player_stream_error));}
         finally{writerDone=true;try{sink.close();}catch(IOException ignored){}}
     }
     private synchronized int archiveTransferPosition(){
@@ -217,16 +217,16 @@ final class CameraFeed {
     }
     void refresh(){
         if(closed || renderer!=null || paused)return;
-        if(recording==null && Boolean.FALSE.equals(online)){status.show("Камера не в мережі");return;}
+        if(recording==null && Boolean.FALSE.equals(online)){status.show(AppLanguage.text(R.string.camera_offline));return;}
         if(failure!=null){status.show(failure);return;}
         long now=android.os.SystemClock.elapsedRealtime();
         IMedia.Stats stats=media==null?null:media.getStats();
         int displayed=liveVideo!=null?liveVideo.frames:stats!=null?stats.displayedPictures:0;
         if(displayed>lastFrames){
             lastFrames=displayed;progressAt=now;
-            status.show(streamType==0?"Наживо · основний":"Наживо · додатковий");
+            status.show(streamType==0?AppLanguage.text(R.string.live_main):AppLanguage.text(R.string.live_sub));
         } else if(now-progressAt>10000){
-            status.show("Немає відеосигналу");
+            status.show(AppLanguage.text(R.string.no_signal));
         }
     }
     boolean audible(){return volume>0;}

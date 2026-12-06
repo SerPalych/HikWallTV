@@ -37,13 +37,13 @@ final class ArchiveTimeline extends View {
     void update(){
         String value=clock(cursor);
         if(day!=null){
-            if(day.motion.get(cursor))value+=day.eventsComplete?" · Рух":" · Запис за рухом";
-            else if(day.records.get(cursor))value+=day.eventsComplete?" · Без позначки руху":" · Запис";
-            else if(day.filesComplete)value+=" · Немає запису";
+            if(day.motion.get(cursor))value+=day.eventsComplete?AppLanguage.text(R.string.motion_suffix):AppLanguage.text(R.string.motion_recording_suffix);
+            else if(day.records.get(cursor))value+=day.eventsComplete?AppLanguage.text(R.string.unmarked_suffix):AppLanguage.text(R.string.recording_suffix);
+            else if(day.filesComplete)value+=AppLanguage.text(R.string.no_recording_suffix);
         }
         int span=SPANS[zoom];
-        value+="   |   "+(span>=3600?span/3600+" год":span/60+" хв");
-        control.describe(value);setContentDescription("Шкала архіву "+value);invalidate();
+        value+="   |   "+(span>=3600?span/3600+AppLanguage.text(R.string.hours_suffix):span/60+AppLanguage.text(R.string.minutes_suffix));
+        control.describe(value);setContentDescription(AppLanguage.text(R.string.archive_timeline)+value);invalidate();
     }
     @Override public boolean onKeyDown(int key,KeyEvent event){
         if(key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER){

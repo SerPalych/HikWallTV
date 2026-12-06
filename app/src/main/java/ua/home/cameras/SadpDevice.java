@@ -42,8 +42,8 @@ final class SadpDevice {
         }catch(Exception invalid){return null;}
     }
     String summary(){
-        String kind=recorder?"Реєстратор":camera?"Камера":"Пристрій";
-        String title=kind+"   ·   "+(model.isEmpty()?"Модель не вказана":model);
+        String kind=recorder?AppLanguage.text(R.string.recorder):camera?AppLanguage.text(R.string.camera):AppLanguage.text(R.string.device);
+        String title=kind+"   ·   "+(model.isEmpty()?AppLanguage.text(R.string.unknown_model):model);
         if(!firmware.isEmpty())title+="\n"+firmwareLabel(firmware);
         return title;
     }
@@ -54,7 +54,7 @@ final class SadpDevice {
         try{
             java.time.LocalDate day=java.time.LocalDate.parse(stamp.length()==6?"20"+stamp:stamp,
                     java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
-            return build.group(1).trim()+"   ·   збірка "+day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))+build.group(3);
+            return build.group(1).trim()+AppLanguage.text(R.string.build_number)+day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))+build.group(3);
         }catch(java.time.DateTimeException invalid){return raw;}
     }
 }

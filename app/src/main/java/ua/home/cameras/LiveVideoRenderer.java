@@ -100,7 +100,7 @@ final class LiveVideoRenderer {
         }catch(Exception|LinkageError e){
             if(!feed.closed){
                 android.util.Log.w("LiveVideo","Decoder failed",e);
-                feed.error("Не вдалося декодувати відео");
+                feed.error(AppLanguage.text(R.string.video_decode_error));
             }
         }finally{if(bitmap!=null)bitmap.recycle();}
     }

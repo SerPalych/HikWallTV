@@ -51,22 +51,22 @@ final class ArchiveGroup {
         if(next==86400){
             finished=true;
             for(Channel ch:channels){ch.close();ch.output.caption(ch.day==null||!ch.day.filesComplete?
-                "Список записів недоступний":"Далі за цей день записів немає");}
+                AppLanguage.text(R.string.recordings_unavailable):AppLanguage.text(R.string.no_later_recordings));}
             return;
         }
         if(next>second && playing){position=next*1000L;second=next;}
         long limit=position+delta;
         for(Channel ch:channels){
             if(ch.feed!=null && second>ch.feed.groupEnd)ch.close();
-            if(ch.day==null || (!single && !ch.day.filesComplete)){ch.output.caption("Список записів недоступний");continue;}
+            if(ch.day==null || (!single && !ch.day.filesComplete)){ch.output.caption(AppLanguage.text(R.string.recordings_unavailable));continue;}
             if(ch.day.filesComplete && !ch.day.records.get(second)){
-                ch.output.caption("Немає запису на цей час");continue;
+                ch.output.caption(AppLanguage.text(R.string.no_recording_at_time));continue;
             }
             if(ch.feed==null){
-                if(now<ch.retryAt){ch.output.caption("Повторне підключення…");continue;}
+                if(now<ch.retryAt){ch.output.caption(AppLanguage.text(R.string.reconnecting));continue;}
                 int end=ch.day.filesComplete?ch.day.records.nextClearBit(second)-1:86399;
                 ch.feed=ch.output.open(second,end);ch.lastChange=now;
-                ch.output.caption("Завантаження запису…");
+                ch.output.caption(AppLanguage.text(R.string.loading_recording));
             }
             CameraFeed f=ch.feed;
             ArchiveRenderer decoder=f.renderer;
@@ -78,15 +78,15 @@ final class ArchiveGroup {
             long available=decoder.buffered,frame=decoder.displayed;
             if(available!=ch.lastPosition){ch.lastPosition=available;ch.lastChange=now;}
             if(decoder.ended && frame>=0){
-                ch.output.caption(position-frame<900?"Архів · "+ArchiveTimeline.clock((int)(frame/1000)):"Кінець фрагмента");
+                ch.output.caption(position-frame<900?AppLanguage.text(R.string.archive_prefix)+ArchiveTimeline.clock((int)(frame/1000)):AppLanguage.text(R.string.end_of_clip));
                 continue;
             }
             if(!playing)ch.lastChange=now;
             if(available<=position+100 && now-ch.lastChange>12000){
-                ch.close();ch.retryAt=now+2000;ch.output.caption("Повторне підключення…");continue;
+                ch.close();ch.retryAt=now+2000;ch.output.caption(AppLanguage.text(R.string.reconnecting));continue;
             }
-            if(frame<0 || position-frame>1000)ch.output.caption("Буферизація запису…");
-            else ch.output.caption("Архів · "+ArchiveTimeline.clock((int)(frame/1000)));
+            if(frame<0 || position-frame>1000)ch.output.caption(AppLanguage.text(R.string.buffering_recording));
+            else ch.output.caption(AppLanguage.text(R.string.archive_prefix)+ArchiveTimeline.clock((int)(frame/1000)));
             if(now-ch.lastChange<5000)limit=Math.min(limit,Math.max(position,available+180));
         }
         position=Math.min(86399999,limit);
